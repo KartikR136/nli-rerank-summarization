@@ -31,7 +31,10 @@ def _load(model_class: Any, cfg: dict, group: str, key: str) -> tuple[Any, Any]:
     from transformers import AutoTokenizer
 
     device = get_device()
-    use_fp16 = device == "cuda" and cfg["runtime"].get("fp16", True)
+    # Some checkpoints break in fp16 (DeBERTa-v1: "expected Float but found Half"),
+    # so keys listed under runtime.fp32_models in config.yaml are always loaded in fp32.
+    force_fp32 = key in cfg["runtime"].get("fp32_models", [])
+    use_fp16 = device == "cuda" and cfg["runtime"].get("fp16", True) and not force_fp32
     dtype = torch.float16 if use_fp16 else torch.float32
     errors = []
     for model_id in _candidate_ids(cfg, group, key):
