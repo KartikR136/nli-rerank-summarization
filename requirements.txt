@@ -1,0 +1,21 @@
+# Local / generic requirements (CPU is fine; Colab users use requirements-colab.txt).
+torch>=2.6                # transformers refuses to load .bin checkpoints on older torch
+transformers>=4.40,<5.0
+datasets>=2.18,<4.0
+evaluate>=0.4
+rouge-score>=0.1.2
+bert-score>=0.3.13
+nltk>=3.8
+sentencepiece>=0.1.99
+protobuf>=3.20
+accelerate>=0.27
+pyyaml
+gradio>=4.0
+numpy
+pandas
+scikit-learn
+scipy
+tqdm
+matplotlib
+seaborn
+psutil

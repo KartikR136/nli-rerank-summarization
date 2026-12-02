@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+venv/
+.env
+.env.*
+wandb/
+nli_project_local/
+/outputs/
+/logs/
+hf_cache/
+*.pt
+*.bin
+*.safetensors
+# tokens and keys: never commit these
+*.token
+*.key
+*.pem
+*token*.txt
+secrets.*
+credentials.json

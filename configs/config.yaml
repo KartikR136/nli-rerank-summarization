@@ -1,0 +1,29 @@
+seed: 42
+paths:
+  project_dir: null           # null -> resolved by load_config(); env NLI_PROJECT_DIR overrides
+  hf_cache: /content/hf_cache # local Colab disk; env HF_HOME overrides (ignored off Colab)
+models:
+  summarizers:
+    bart_xsum: facebook/bart-large-xsum
+    bart_cnn: facebook/bart-large-cnn
+    t5_base: google-t5/t5-base
+  nli:
+    roberta_mnli: FacebookAI/roberta-large-mnli
+    deberta_mnli: microsoft/deberta-large-mnli
+  fallbacks:                  # tried if the primary ID above fails to load
+    t5_base: t5-base
+    roberta_mnli: roberta-large-mnli
+  max_input_tokens:
+    bart: 1024
+    t5: 512
+    nli: 512
+datasets:
+  xsum: {hf_id: EdinburghNLP/xsum, source_field: document, ref_field: summary}
+  cnn_dm: {hf_id: abisee/cnn_dailymail, config: "3.0.0", source_field: article, ref_field: highlights}
+runtime:
+  fp16: true                  # used only if CUDA is available
+  batch_size: 8
+  smoke_test_examples: 500
+generation_defaults:
+  num_beams: 4
+  max_length: 64

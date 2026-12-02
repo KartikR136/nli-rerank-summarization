@@ -1,0 +1,26 @@
+id,title,authors,year,venue,link,category,status,assigned_to,key_idea,how_it_relates_to_our_project
+1,"BART: Denoising Sequence-to-Sequence Pre-training for Natural Language Generation, Translation, and Comprehension",Lewis et al.,2020,ACL,https://aclanthology.org/2020.acl-main.703,Summarizer,to_read,Member A,,Our first model family
+2,Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer,Raffel et al.,2020,JMLR,https://arxiv.org/abs/1910.10683,Summarizer,to_read,Member B,,Our second model family
+3,On Faithfulness and Factuality in Abstractive Summarization,Maynez et al.,2020,ACL,https://aclanthology.org/2020.acl-main.173,Hallucination,to_read,Everyone,,Defines intrinsic vs extrinsic hallucination; XSum human annotations
+4,Evaluating the Factual Consistency of Abstractive Text Summarization (FactCC),Kryscinski et al.,2020,EMNLP,https://aclanthology.org/2020.emnlp-main.750,Faithfulness metric,to_read,Member C,,Early consistency classifier
+5,"Don't Give Me the Details, Just the Summary! Topic-Aware Convolutional Neural Networks for Extreme Summarization",Narayan et al.,2018,EMNLP,https://aclanthology.org/D18-1206,Dataset,to_read,Member D,,Introduces XSum
+6a,Teaching Machines to Read and Comprehend,Hermann et al.,2015,NeurIPS,https://arxiv.org/abs/1506.03340,Dataset,to_read,Member A,,CNN/DailyMail background
+6b,Get To The Point: Summarization with Pointer-Generator Networks,See et al.,2017,ACL,https://aclanthology.org/P17-1099,Dataset,to_read,Member A,,CNN/DailyMail background
+7,SummaC: Re-Visiting NLI-based Models for Inconsistency Detection in Summarization,Laban et al.,2022,TACL,https://aclanthology.org/2022.tacl-1.10,NLI for faithfulness,to_read,Everyone,,Sentence-level NLI aggregation we will adopt
+8,Evaluating Factuality in Generation with Dependency-level Entailment,Goyal and Durrett,2020,Findings of EMNLP,https://aclanthology.org/2020.findings-emnlp.322,NLI for faithfulness,to_read,Member B,,Fine-grained entailment
+9,AlignScore: Evaluating Factual Consistency with a Unified Alignment Function,Zha et al.,2023,ACL,https://aclanthology.org/2023.acl-long.634,Faithfulness metric,to_read,Member C,,Independent evaluation metric
+10a,QuestEval: Summarization Asks for Fact-based Evaluation,Scialom et al.,2021,EMNLP,https://aclanthology.org/2021.emnlp-main.529,Faithfulness metric,to_read,Member D,,QA-based evaluation (optional)
+10b,QAFactEval: Improved QA-Based Factual Consistency Evaluation for Summarization,Fabbri et al.,2022,NAACL,https://aclanthology.org/2022.naacl-main.187,Faithfulness metric,to_read,Member D,,QA-based evaluation (optional)
+11,BRIO: Bringing Order to Abstractive Summarization,Liu et al.,2022,ACL,https://aclanthology.org/2022.acl-long.207,Reranking,to_read,Member A,,Candidate reranking with a trained model
+12,SummaReranker: A Multi-Task Mixture-of-Experts Re-ranking Framework for Abstractive Summarization,Ravaut et al.,2022,ACL,https://aclanthology.org/2022.acl-long.309,Reranking,to_read,Member B,,Multi-task reranker baseline
+13,Understanding Factuality in Abstractive Summarization with FRANK: A Benchmark for Factuality Metrics,Pagnoni et al.,2021,NAACL,https://aclanthology.org/2021.naacl-main.383,Benchmark,to_read,Member C,,Factuality error typology and human labels
+14,SummEval: Re-evaluating Summarization Evaluation,Fabbri et al.,2021,TACL,https://arxiv.org/abs/2007.12626,Benchmark,to_read,Member D,,Human judgments for validating our metrics
+15,A Broad-Coverage Challenge Corpus for Sentence Understanding through Inference (MultiNLI),Williams et al.,2018,NAACL,https://aclanthology.org/N18-1101,NLI,to_read,Member B,,What our NLI models are trained on
+16,DeBERTa: Decoding-enhanced BERT with Disentangled Attention,He et al.,2021,ICLR,https://arxiv.org/abs/2006.03654,NLI model,to_read,Member C,,Backbone of our strongest NLI scorer
+17,,,,,,,,,,
+18,,,,,,,,,,
+19,,,,,,,,,,
+20,,,,,,,,,,
+21,,,,,,,,,,
+22,,,,,,,,,,
+23,,,,,,,,,,
