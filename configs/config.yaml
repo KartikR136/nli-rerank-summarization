@@ -22,6 +22,7 @@ datasets:
   cnn_dm: {hf_id: abisee/cnn_dailymail, config: "3.0.0", source_field: article, ref_field: highlights}
 runtime:
   fp16: true                  # used only if CUDA is available
+  fp32_models: [deberta_mnli]   # keys that must stay in fp32 (fp16 crashes them)
   batch_size: 8
   smoke_test_examples: 500
 generation_defaults:
