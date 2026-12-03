@@ -28,3 +28,24 @@ runtime:
 generation_defaults:
   num_beams: 4
   max_length: 64
+splits:
+  seed: 42
+  dev_source_split: validation
+  test_source_split: test
+  sizes:
+    tiny: 20
+    dev: 200
+    test_500: 500
+    test_1000: 1000
+    human_60: 60
+  filters:
+    min_source_words: 30
+    min_reference_words: 4
+    drop_duplicate_sources: true
+  tokenizers:
+    bart: facebook/bart-large-xsum   # same BPE as RoBERTa/DeBERTa, so also used for the NLI length flag
+    t5: google-t5/t5-base
+  limits:
+    bart_input: 1024
+    t5_input: 512
+    nli_input: 512
