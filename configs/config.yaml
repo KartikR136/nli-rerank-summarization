@@ -81,3 +81,28 @@ finetune_t5_xsum:
   gradient_checkpointing: true
   fp16: false                   # T5 overflows in fp16; the T4 has no usable bf16
   output_subdir: models/t5_base_xsum_5000
+
+candidates:
+  seed: 42
+  splits: [tiny, dev, test_500]
+  strategies: [baseline, beam, diverse, sample]
+  run_order:
+    - {dataset: xsum,   model: bart_xsum}
+    - {dataset: cnn_dm, model: bart_cnn}
+    - {dataset: xsum,   model: t5_xsum_ft}
+    - {dataset: cnn_dm, model: t5_base}
+  strategy_params:           # merged on top of baselines.generation.<dataset> (see decision F2)
+    baseline: {}             # exactly the Phase 2 settings
+    beam:     {num_beams: 16, num_return_sequences: 16}
+    diverse:  {num_beams: 8, num_beam_groups: 4, diversity_penalty: 1.0, num_return_sequences: 8}
+    sample:   {do_sample: true, top_p: 0.9, temperature: 0.8, num_beams: 1, num_return_sequences: 8,
+               drop: [length_penalty, early_stopping]}
+  batch_size:                # examples per generate() call; halved automatically on CUDA OOM
+    baseline: {bart: 8, t5: 16}
+    beam:     {bart: 2, t5: 4}
+    diverse:  {bart: 4, t5: 8}
+    sample:   {bart: 4, t5: 8}
+  scoring_chunk: 16          # candidates per teacher-forced forward pass
+  diversity_sample_examples: 100   # examples used for the pairwise-diversity statistic
+  disabled_strategies: []    # stays empty: check_generation_modes.py records unavailable
+                             # strategies in <data_dir>/candidate_runtime.json instead

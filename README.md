@@ -157,3 +157,90 @@ trash, so empty it afterwards.
 ### Report limitation
 `t5_xsum_ft` saw only 5,000 XSum examples (about 2% of the training split) and t5-base is a smaller
 model than bart-large, so a gap between them does not show which architecture is better.
+
+## Phase 3: candidate generation
+
+For every example of `tiny`, `dev` and `test_500`, this phase generates a **pool of candidate
+summaries** with several strategies and saves it to Drive. Phase 4 (NLI scoring and reranking)
+only reads the pools and never generates again. No NLI model is used in this phase.
+
+A **pool** is the set of distinct candidate summaries of one example, merged from all strategies.
+Each candidate keeps its summarizer log-likelihood and where it came from, so Phase 4 can score
+every distinct text once and still compute any strategy or candidate-count ablation.
+
+| Strategy | Settings (on top of the dataset's Phase 2 length settings) | Candidates per example |
+|---|---|---|
+| `baseline` | exactly the Phase 2 settings (beam 4, best one kept) | 1 |
+| `beam` | `num_beams=16`, all 16 returned | 16 |
+| `diverse` | `num_beams=8`, `num_beam_groups=4`, `diversity_penalty=1.0` | 8 |
+| `sample` | nucleus sampling, `top_p=0.9`, `temperature=0.8` | 8 |
+
+Up to 33 candidates per example before removing duplicates. Models run in this priority order:
+XSum/`bart_xsum`, CNN-DM/`bart_cnn`, XSum/`t5_xsum_ft`, CNN-DM/`t5_base`.
+
+- **Likelihood:** every candidate is re-scored by teacher forcing from its generated token ids:
+  `logprob_sum` (including the end-of-sequence token) and `num_tokens`. Phase 4 divides them itself.
+- **Text:** stored exactly as decoded. Duplicates inside a strategy are kept but flagged
+  (`is_duplicate`). Text cleaning for NLI is decided in Phase 4.
+- **Reproducibility:** beam strategies are deterministic. Sampling seeds every batch from its
+  position in the fixed order of the full split, so resuming draws the same samples. The saved
+  file is the ground truth; sampling is reproducible only for an unchanged batch size.
+
+### Files on Drive (`MyDrive/nli_project/`)
+
+```
+data/candidate_runtime.json                              which diverse-beam implementation works
+outputs/candidates/<dataset>_<model>_<split>_<strategy>.jsonl   (+ .meta.json)
+outputs/pools/<dataset>_<model>_<split>.jsonl                   (+ .meta.json)
+outputs/phase3_pool_stats.json / phase3_pool_stats.md
+```
+
+Candidate record (one per example and strategy; `error` is set and `candidates` empty if the example failed):
+
+```json
+{"id": "...", "dataset": "xsum", "split": "dev", "model": "bart_xsum", "strategy": "beam",
+ "input_truncated": false, "error": null,
+ "candidates": [{"rank": 0, "text": "...", "num_tokens": 24, "logprob_sum": -9.84, "is_duplicate": false}]}
+```
+
+Pool record (candidate 0 is always the Phase 2 baseline; texts are unique after lowercasing,
+collapsing whitespace and removing spaces before punctuation):
+
+```json
+{"id": "...", "dataset": "xsum", "split": "dev", "model": "bart_xsum", "input_truncated": false,
+ "candidates": [{"cand_id": "<id>#0", "text": "...", "num_tokens": 24, "logprob_sum": -9.84,
+                 "is_baseline": true,
+                 "sources": [{"strategy": "baseline", "rank": 0}, {"strategy": "beam", "rank": 2}]}]}
+```
+
+### How to run Phase 3
+1. Make sure Phase 2 is finished: `python scripts/verify_baselines.py` passes.
+2. Open your saved copy of `colab_setup.ipynb`, set the runtime to **T4 GPU**, run Cells 2 to 5 (Cell 3 pulls the latest code).
+3. Cell 16 (`check_generation_modes.py`). A `[WARN]` about diverse beam search is acceptable: that strategy is then skipped. Group beam search lives on the Hugging Face Hub in recent `transformers` versions, so it needs internet access (normal on Colab).
+4. Cell 17 (tiny split). Open one pool file and read a few candidates.
+5. Cell 18 (full run). Re-run it after any disconnect.
+6. Cell 19 (verify and statistics). Read every `[WARN]` before trusting the numbers.
+7. Download `phase3_pool_stats.md` for the report. Keep `candidates/` and `pools/` on Drive; Phase 4 reads them.
+
+### Expected time (estimates on a free T4; the scripts print real ETAs after the first batch)
+
+| Part | Roughly |
+|---|---|
+| Cell 16, mode check | 3 to 6 minutes (mostly the BART download) |
+| Cell 17, tiny split, all 4 pairs | 10 to 20 minutes (includes 4 model loads) |
+| Full run, XSum / `bart_xsum` | 30 to 50 minutes |
+| Full run, CNN-DM / `bart_cnn` | 1.5 to 2.5 hours (1024-token inputs, 16 beams) |
+| Full run, XSum / `t5_xsum_ft` | 35 to 60 minutes (fp32) |
+| Full run, CNN-DM / `t5_base` | 1 to 2 hours (fp32) |
+| Cell 19, verify + statistics | 1 minute for verify; 3 to 10 minutes for statistics (CPU, the CNN-DM diversity measure is the slow part) |
+
+That is about 4 to 6 hours of GPU in total, so expect two or three Colab sessions. The first-batch
+ETA is an overestimate because the first batch holds the longest inputs.
+
+### Resuming and repairing
+- Every batch is appended to Drive; a re-run skips finished ids, and a finished job does nothing and says so.
+- A failure on one example never stops a run: it becomes a record with `"error"` and no candidates.
+  `verify_candidates.py` reports these; repair them with `generate_candidates.py ... --retry-failed`
+  (`python scripts/verify_candidates.py --retry-hint` prints the exact commands).
+- Changing a generation setting after files exist is refused (use `--force` to regenerate one file).
+- Do not tune any generation setting on `test_500`.
