@@ -4,6 +4,7 @@ paths:
   hf_cache: /content/hf_cache # local Colab disk; env HF_HOME overrides (ignored off Colab)
 models:
   summarizers:
+    t5_xsum_ft: PROJECT_DIR/models/t5_base_xsum_5000/final   # created by finetune_t5_xsum.py
     bart_xsum: facebook/bart-large-xsum
     bart_cnn: facebook/bart-large-cnn
     t5_base: google-t5/t5-base
@@ -22,7 +23,7 @@ datasets:
   cnn_dm: {hf_id: abisee/cnn_dailymail, config: "3.0.0", source_field: article, ref_field: highlights}
 runtime:
   fp16: true                  # used only if CUDA is available
-  fp32_models: [deberta_mnli]   # keys that must stay in fp32 (fp16 crashes them)
+  fp32_models: [deberta_mnli, t5_base, t5_xsum_ft]   # keys that must stay in fp32 (fp16 crashes them)
   batch_size: 8
   smoke_test_examples: 500
 generation_defaults:
@@ -49,3 +50,34 @@ splits:
     bart_input: 1024
     t5_input: 512
     nli_input: 512
+
+baselines:
+  splits: [tiny, dev, test_500]
+  matrix:
+    xsum: [bart_xsum, t5_xsum_ft]
+    cnn_dm: [bart_cnn, t5_base]
+  extras:
+    xsum: [t5_base]              # zero-shot T5 on XSum, run only with --include-extras
+  batch_size: {bart: 8, t5: 16}  # automatically halved on CUDA out-of-memory
+  generation:
+    xsum:   {num_beams: 4, min_new_tokens: 10, max_new_tokens: 64,  length_penalty: 1.0, no_repeat_ngram_size: 3, early_stopping: true}
+    cnn_dm: {num_beams: 4, min_new_tokens: 56, max_new_tokens: 142, length_penalty: 2.0, no_repeat_ngram_size: 3, early_stopping: true}
+  sanity_bands:                  # approximate guard rails for ROUGE-1 on test_500, used only for WARNs
+    bart_xsum: [40, 50]
+    bart_cnn: [38, 48]
+    t5_base_cnn_dm: [34, 46]
+    t5_xsum_ft_min: 28
+
+finetune_t5_xsum:
+  train_subset_n: 5000
+  base_model: google-t5/t5-base
+  epochs: 3
+  per_device_batch_size: 8
+  gradient_accumulation_steps: 4
+  learning_rate: 1.0e-3
+  max_source_tokens: 512
+  max_target_tokens: 64
+  eval_steps: 100               # also save_steps
+  gradient_checkpointing: true
+  fp16: false                   # T5 overflows in fp16; the T4 has no usable bf16
+  output_subdir: models/t5_base_xsum_5000

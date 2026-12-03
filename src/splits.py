@@ -290,3 +290,31 @@ def load_split(dataset: str, split_name: str, cfg: dict | None = None,
             raise RuntimeError(f"Split '{dataset}_{split_name}': the split file changed after "
                                f"it was frozen ({path}). Restore it from a backup.")
     return records
+
+
+def load_train_subset(dataset: str, n: int, cfg: dict | None = None) -> list[dict]:
+    """Read <data_dir>/splits/<dataset>_train_<n>.jsonl and check it against the held-out splits.
+
+    The held-out files are read only to prove that nothing in them is trained on.
+    """
+    cfg = cfg or load_config()
+    path = split_path(dataset, f"train_{n}", cfg)
+    if not path.exists():
+        raise FileNotFoundError(f"Training subset '{path.name}' not found. Run: python "
+                                f"scripts/make_splits.py --only {dataset} --train-subset {n}")
+    records = read_jsonl(path)
+    if len(records) != n:
+        raise RuntimeError(f"{path.name} has {len(records)} records, expected {n}")
+
+    def normalized(text: str) -> str:
+        return " ".join(text.lower().split())
+
+    ids = {r["id"] for r in records}
+    texts = {normalized(r["source"]) for r in records}
+    for name in ("dev", "test_1000", "human_60"):
+        held_out = load_split(dataset, name, cfg)
+        shared = sum(r["id"] in ids or normalized(r["source"]) in texts for r in held_out)
+        if shared:
+            raise RuntimeError(f"Leakage: {shared} example(s) of {dataset}_{name} are also "
+                               f"in {path.name}")
+    return records

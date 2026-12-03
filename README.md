@@ -130,3 +130,30 @@ long_ones = [e for e in examples if e["over_1024_bart"]]
 5. If a check fails, read the hint next to `[FAIL]`. Do not use `--force` after Phase 2 has started.
 
 Optional, off by default: `python scripts/make_splits.py --train-subset 5000` also builds `xsum_train_5000.jsonl` by streaming the training split (slow: it reads the whole stream). It excludes anything in dev or test.
+
+## Phase 2: baselines and T5 fine-tuning
+
+Fine-tunes `t5-base` on 5,000 XSum training examples, generates beam-search summaries ("before"
+results) and scores them.
+
+| Dataset | BART | T5 | Also |
+|---|---|---|---|
+| XSum | `bart_xsum` | `t5_xsum_ft` (fine-tuned here) | `lead`; optional zero-shot `t5_base` (`--include-extras`) |
+| CNN/DailyMail | `bart_cnn` | `t5_base` | `lead` |
+
+### How to run
+1. Confirm `python scripts/verify_splits.py` ends with `ALL CHECKS PASSED`.
+2. T4 GPU runtime, run Cells 2 to 5.
+3. Cell 11 (training subset, no GPU needed), Cell 12 (20-step smoke test; continue only if it passes).
+4. Cell 13 (fine-tune; roughly 40 to 70 minutes, an estimate). After a disconnect, re-run Cells 2 to 5 and Cell 13.
+5. Cell 14 (baselines; re-run after any disconnect), then Cell 15 (verify and score). Read every `[WARN]`.
+6. Keep `phase2_baseline_metrics.md` and `models/t5_base_xsum_5000/final/train_info.json`.
+
+### Exception: model weights on Drive
+The fine-tuned T5 (about 0.9 GB) is saved in `MyDrive/nli_project/models/` because it cannot be
+re-downloaded. Training also writes temporary checkpoints there. Deleted files go to the Drive
+trash, so empty it afterwards.
+
+### Report limitation
+`t5_xsum_ft` saw only 5,000 XSum examples (about 2% of the training split) and t5-base is a smaller
+model than bart-large, so a gap between them does not show which architecture is better.

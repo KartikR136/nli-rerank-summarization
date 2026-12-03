@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import gc
 import logging
+from pathlib import Path
 from typing import Any, Callable
 
 import numpy as np
@@ -22,6 +23,9 @@ def _candidate_ids(cfg: dict, group: str, key: str) -> list[str]:
     fallback = models.get("fallbacks", {}).get(key)
     if fallback:
         ids.append(fallback)
+    prefix = "PROJECT_DIR/"
+    ids = [str(Path(cfg["paths"]["project_dir"]) / i[len(prefix):]) if i.startswith(prefix) else i
+           for i in ids]
     return ids
 
 
